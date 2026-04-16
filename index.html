@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Del disco duro al servidor remoto</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── RESET & BASE ────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink:    #0E0E18;
+  --ink2:   #1C1C30;
+  --ink3:   #2A2A44;
+  --red:    #DC5038;
+  --red2:   #F06040;
+  --green:  #4FAA78;
+  --yellow: #FFC83C;
+  --blue:   #6488DC;
+  --paper:  #FAF9F7;
+  --paper2: #F0EEE9;
+  --stone:  #B4AFA6;
+  --smoke:  #787068;
+  --text:   #1A1814;
+  --sidebar-w: 200px;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'DM Mono', monospace;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.7;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── SIDEBAR ─────────────────────────────────────────────────── */
+.sidebar {
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  width: var(--sidebar-w);
+  background: var(--ink);
+  border-right: 3px solid var(--red);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem 0;
+  z-index: 100;
+  gap: 0;
+}
+
+.sidebar-logo {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--stone);
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  margin-bottom: 2rem;
+}
+
+.nav-dots {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  flex: 1;
+  justify-content: center;
+}
+
+.nav-dot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  opacity: 0.4;
+  transition: opacity 0.3s;
+  text-decoration: none;
+}
+.nav-dot:hover, .nav-dot.active { opacity: 1; }
+
+.dot-circle {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  transition: background 0.3s;
+}
+.nav-dot.active .dot-circle { background: currentColor; }
+.nav-dot.active .dot-circle span { color: var(--ink); }
+.dot-label {
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--stone);
+  font-family: var(--font-mono);
+}
+
+/* ── MAIN CONTENT ────────────────────────────────────────────── */
+.main {
+  margin-left: var(--sidebar-w);
+  min-height: 100vh;
+}
+
+/* ── SECTIONS ────────────────────────────────────────────────── */
+.section {
+  min-height: 100vh;
+  display: none;
+  flex-direction: column;
+  animation: fadeUp 0.5s ease forwards;
+}
+.section.active { display: flex; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── CHAPTER OPENER ──────────────────────────────────────────── */
+.chapter-opener {
+  padding: 4rem 4rem 3rem;
+  background: var(--ink);
+  display: flex;
+  align-items: flex-end;
+  gap: 2rem;
+  border-bottom: 1px solid var(--ink3);
+}
+.chapter-num {
+  font-family: var(--font-display);
+  font-size: clamp(80px, 12vw, 140px);
+  font-weight: 900;
+  line-height: 1;
+  flex-shrink: 0;
+  opacity: 0.15;
+  letter-spacing: -4px;
+}
+.chapter-text {}
+.chapter-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--stone);
+  margin-bottom: 0.5rem;
+}
+.chapter-title {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 4vw, 42px);
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 0.5rem;
+}
+.chapter-sub {
+  font-size: 15px;
+  color: var(--stone);
+  font-style: italic;
+}
+
+/* ── CONTENT AREA ────────────────────────────────────────────── */
+.content {
+  padding: 3rem 4rem;
+  flex: 1;
+  background: var(--paper);
+  color: var(--text);
+}
+
+.content p {
+  font-size: 16px;
+  line-height: 1.8;
+  color: var(--smoke);
+  margin-bottom: 1.2rem;
+  max-width: 680px;
+}
+.content p strong { color: var(--text); font-weight: 500; }
+.content p em { font-style: italic; }
+
+.accent-red   { color: var(--red) !important; }
+.accent-green { color: var(--green) !important; }
+.accent-yellow{ color: var(--yellow) !important; }
+.accent-blue  { color: var(--blue) !important; }
+
+/* ── NAV BUTTONS ─────────────────────────────────────────────── */
+.nav-row {
+  display: flex;
+  gap: 1rem;
+  margin-top: 2.5rem;
+}
+.btn {
+  padding: 0.7rem 1.8rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: 1.5px solid;
+  background: transparent;
+  transition: all 0.2s;
+}
+.btn-prev { border-color: var(--ink3); color: var(--smoke); }
+.btn-prev:hover { border-color: var(--stone); color: var(--text); }
+.btn-next { border-color: var(--red); color: var(--red); }
+.btn-next:hover { background: var(--red); color: white; }
+
+/* ══════════════════════════════════════════════════════════════
+   SECTION 1 — INTRO
+══════════════════════════════════════════════════════════════ */
+.intro-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1px;
+  background: var(--paper2);
+  margin: 2rem 0;
+  border: 1px solid var(--paper2);
+}
+.intro-card {
+  background: var(--paper);
+  padding: 1.5rem;
+}
+.intro-card-num {
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-weight: 900;
+  line-height: 1;
+  margin-bottom: 0.5rem;
+}
+.intro-card-label {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--stone);
+  font-family: var(--font-mono);
+  margin-bottom: 0.3rem;
+}
+.intro-card-desc { font-size: 14px; color: var(--smoke); }
+
+.intro-structure {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  margin: 2rem 0;
+}
+.struct-item {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 1rem 0.5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.2s;
+  border-top: 3px solid transparent;
+}
+.struct-item:hover { background: var(--ink2); }
+.struct-item:nth-child(1) { border-color: var(--red); }
+.struct-item:nth-child(2) { border-color: var(--red); }
+.struct-item:nth-child(3) { border-color: var(--green); }
+.struct-item:nth-child(4) { border-color: var(--green); }
+.struct-item:nth-child(5) { border-color: var(--blue); }
+.struct-item:nth-child(6) { border-color: var(--yellow); }
+.struct-n {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+.struct-t { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--stone); }
+
+/* ══════════════════════════════════════════════════════════════
+   SECTION 2 — FLIP CARDS ANTES
+══════════════════════════════════════════════════════════════ */
+.flip-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 2rem 0;
+}
+.flip-card {
+  height: 220px;
+  perspective: 1000px;
+  cursor: pointer;
+}
+.flip-inner {
+  position: relative;
+  width: 100%; height: 100%;
+  transition: transform 0.6s cubic-bezier(0.4,0,0.2,1);
+  transform-style: preserve-3d;
+}
+.flip-card.flipped .flip-inner { transform: rotateY(180deg); }
+.flip-front, .flip-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  padding: 1.8rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.flip-front {
+  background: var(--ink);
+  border: 1px solid var(--ink3);
+  border-top: 3px solid var(--red);
+}
+.flip-back {
+  background: var(--ink2);
+  border: 1px solid var(--ink3);
+  border-top: 3px solid var(--green);
+  transform: rotateY(180deg);
+}
+.flip-icon { font-size: 32px; margin-bottom: 0.5rem; }
+.flip-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--paper);
+}
+.flip-hint {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--stone);
+}
+.flip-back-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--green);
+  margin-bottom: 0.6rem;
+}
+.flip-back-text { font-size: 14px; color: var(--paper); line-height: 1.6; }
+.flip-progress {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--stone);
+  margin-bottom: 1rem;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SECTION 3 — FLIP CARDS AHORA
+══════════════════════════════════════════════════════════════ */
+/* reuses flip-grid styles, different accent colors */
+.flip-front-now { border-top-color: var(--green) !important; }
+.flip-back-now  { border-top-color: var(--blue) !important; }
+.flip-back-label-now { color: var(--blue) !important; }
+
+/* ══════════════════════════════════════════════════════════════
+   SECTION 4 — COMPARATIVA
+══════════════════════════════════════════════════════════════ */
+.comp-table { width: 100%; border-collapse: collapse; margin: 2rem 0; }
+.comp-table thead tr {}
+.comp-table th {
+  padding: 0.9rem 1.2rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  font-weight: 500;
+  text-align: left;
+}
+.comp-table th:first-child { background: var(--red); color: white; }
+.comp-table th:last-child  { background: var(--green); color: white; }
+.comp-table th.arrow-col { background: var(--paper2); width: 40px; text-align: center; }
+
+.comp-table td {
+  padding: 0.85rem 1.2rem;
+  font-size: 14px;
+  line-height: 1.5;
+  vertical-align: top;
+  border-bottom: 1px solid var(--paper2);
+}
+.comp-table td:first-child {
+  background: #1a1020;
+  color: var(--paper);
+  border-left: 4px solid var(--red);
+}
+.comp-table td.arrow-cell {
+  background: var(--paper2);
+  color: var(--red);
+  font-weight: 700;
+  text-align: center;
+  font-size: 18px;
+}
+.comp-table td:last-child {
+  background: #f0f8f4;
+  color: var(--text);
+  border-right: 4px solid var(--green);
+}
+.comp-table tr:nth-child(even) td:first-child { background: #22112a; }
+.comp-table tr:nth-child(even) td:last-child  { background: #e4f4ec; }
+
+/* ══════════════════════════════════════════════════════════════
+   SECTION 5 — MANOVICH
+══════════════════════════════════════════════════════════════ */
+.manovich-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 2rem 0;
+}
+.man-card {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 2rem;
+  border-top: 4px solid;
+  position: relative;
+  overflow: hidden;
+}
+.man-card::before {
+  content: attr(data-num);
+  position: absolute;
+  right: -10px; top: -20px;
+  font-family: var(--font-display);
+  font-size: 120px;
+  font-weight: 900;
+  color: rgba(255,255,255,0.04);
+  pointer-events: none;
+  line-height: 1;
+}
+.man-card-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+.man-card-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 1rem;
+  line-height: 1.3;
+}
+.man-card-body { font-size: 14px; color: var(--stone); line-height: 1.7; }
+
+/* ══════════════════════════════════════════════════════════════
+   SECTION 6 — QUIZ
+══════════════════════════════════════════════════════════════ */
+.quiz-wrap { max-width: 680px; }
+.quiz-question {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 2rem;
+  margin-bottom: 1.5rem;
+  border-left: 4px solid var(--red);
+}
+.quiz-q-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--red);
+  margin-bottom: 0.7rem;
+}
+.quiz-q-text {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+  margin-bottom: 1.2rem;
+}
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  padding: 0.8rem 1.1rem;
+  background: var(--ink2);
+  border: 1px solid var(--ink3);
+  color: var(--paper);
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font-body);
+  transition: all 0.18s;
+  display: flex; align-items: center; gap: 0.8rem;
+}
+.quiz-opt:hover:not(:disabled) { background: var(--ink3); border-color: var(--stone); }
+.quiz-opt.correct { background: #0d2e1a; border-color: var(--green); color: var(--green); }
+.quiz-opt.wrong   { background: #2e0d0d; border-color: var(--red);   color: #F08070; }
+.quiz-opt.reveal  { background: #0d2e1a; border-color: var(--green); color: var(--green); }
+.quiz-opt-letter {
+  width: 24px; height: 24px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.quiz-feedback {
+  margin-top: 0.8rem;
+  padding: 1rem;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--stone);
+  border-top: 1px solid var(--ink3);
+  display: none;
+}
+.quiz-score {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--stone);
+  margin-top: 1rem;
+  padding: 0.8rem;
+  border-top: 1px solid var(--paper2);
+}
+
+/* ── RESULTS PANEL ───────────────────────────────────────────── */
+.result-panel {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 3rem;
+  text-align: center;
+  display: none;
+}
+.result-num {
+  font-family: var(--font-display);
+  font-size: 80px;
+  font-weight: 900;
+  line-height: 1;
+  margin-bottom: 0.5rem;
+}
+.result-label { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--stone); margin-bottom: 1.5rem; }
+.result-msg { font-size: 16px; color: var(--stone); max-width: 480px; margin: 0 auto 2rem; line-height: 1.7; }
+
+/* ── RESPONSIVE ──────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  :root { --sidebar-w: 60px; }
+  .sidebar-logo { display: none; }
+  .dot-label { display: none; }
+  .flip-grid { grid-template-columns: 1fr; }
+  .manovich-grid { grid-template-columns: 1fr; }
+  .intro-grid { grid-template-columns: 1fr; }
+  .chapter-opener { padding: 2rem; }
+  .content { padding: 2rem; }
+  .chapter-num { font-size: 60px; }
+}
+
+/* ── SCROLLBAR ───────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--ink); }
+::-webkit-scrollbar-thumb { background: var(--ink3); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SIDEBAR                                                      -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">Del disco duro al servidor remoto</div>
+
+  <nav class="nav-dots">
+    <a class="nav-dot active" data-section="0" style="color:var(--red);" onclick="goTo(0);return false;" href="#">
+      <div class="dot-circle"><span>01</span></div>
+      <div class="dot-label">Intro</div>
+    </a>
+    <a class="nav-dot" data-section="1" style="color:var(--red);" onclick="goTo(1);return false;" href="#">
+      <div class="dot-circle"><span>02</span></div>
+      <div class="dot-label">Antes</div>
+    </a>
+    <a class="nav-dot" data-section="2" style="color:var(--green);" onclick="goTo(2);return false;" href="#">
+      <div class="dot-circle"><span>03</span></div>
+      <div class="dot-label">Ahora</div>
+    </a>
+    <a class="nav-dot" data-section="3" style="color:var(--green);" onclick="goTo(3);return false;" href="#">
+      <div class="dot-circle"><span>04</span></div>
+      <div class="dot-label">Comp.</div>
+    </a>
+    <a class="nav-dot" data-section="4" style="color:var(--blue);" onclick="goTo(4);return false;" href="#">
+      <div class="dot-circle"><span>05</span></div>
+      <div class="dot-label">Manov.</div>
+    </a>
+    <a class="nav-dot" data-section="5" style="color:var(--yellow);" onclick="goTo(5);return false;" href="#">
+      <div class="dot-circle"><span>06</span></div>
+      <div class="dot-label">Quiz</div>
+    </a>
+  </nav>
+</aside>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- MAIN                                                         -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<main class="main">
+
+  <!-- ══ SECCIÓN 1: INTRODUCCIÓN ══════════════════════════════ -->
+  <section class="section active" id="sec-0">
+    <div class="chapter-opener">
+      <div class="chapter-num" style="color:var(--red);">01</div>
+      <div class="chapter-text">
+        <div class="chapter-tag">Punto de partida</div>
+        <div class="chapter-title">Del disco duro<br>al servidor remoto</div>
+        <div class="chapter-sub">Remediación del software local a la computación en la nube</div>
+      </div>
+    </div>
+
+    <div class="content">
+      <p>Hace veinte años, ejecutar un programa significaba <strong>instalarlo en tu ordenador</strong>: un proceso físico, local, tuyo. Hoy, abrir Google Docs, GeForce Now o Adobe Creative Cloud significa que el procesamiento ocurre en <strong class="accent-green">servidores remotos</strong> a miles de kilómetros. La experiencia superficial parece similar pero la arquitectura subyacente ha cambiado radicalmente.</p>
+
+      <p>Este recurso interactivo explora ese cambio a través de los conceptos de <strong>Lev Manovich</strong>: <em>remediación</em> y <em>transcodificación cultural</em>. Sigue las seis secciones para recorrer el relato completo.</p>
+
+      <div class="intro-grid">
+        <div class="intro-card">
+          <div class="intro-card-num" style="color:var(--red);">~40</div>
+          <div class="intro-card-label">años</div>
+          <div class="intro-card-desc">de dominio del software instalado localmente</div>
+        </div>
+        <div class="intro-card">
+          <div class="intro-card-num" style="color:var(--green);">3Bn+</div>
+          <div class="intro-card-label">usuarios</div>
+          <div class="intro-card-desc">acceden a computación en la nube hoy</div>
+        </div>
+        <div class="intro-card">
+          <div class="intro-card-num" style="color:var(--blue);">+20%</div>
+          <div class="intro-card-label">crecimiento anual</div>
+          <div class="intro-card-desc">del mercado global de computación en la nube</div>
+        </div>
+      </div>
+
+      <p style="font-family:var(--font-mono);font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:var(--stone);margin-bottom:0.5rem;">Estructura del recurso</p>
+      <div class="intro-structure">
+        <div class="struct-item" onclick="goTo(0)"><div class="struct-n" style="color:var(--red);">01</div><div class="struct-t">Intro</div></div>
+        <div class="struct-item" onclick="goTo(1)"><div class="struct-n" style="color:var(--red);">02</div><div class="struct-t">Antes</div></div>
+        <div class="struct-item" onclick="goTo(2)"><div class="struct-n" style="color:var(--green);">03</div><div class="struct-t">Ahora</div></div>
+        <div class="struct-item" onclick="goTo(3)"><div class="struct-n" style="color:var(--green);">04</div><div class="struct-t">Comparativa</div></div>
+        <div class="struct-item" onclick="goTo(4)"><div class="struct-n" style="color:var(--blue);">05</div><div class="struct-t">Manovich</div></div>
+        <div class="struct-item" onclick="goTo(5)"><div class="struct-n" style="color:var(--yellow);">06</div><div class="struct-t">Quiz</div></div>
+      </div>
+
+      <div class="nav-row">
+        <button class="btn btn-next" onclick="goTo(1)">Comenzar →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SECCIÓN 2: EL MUNDO DE ANTES ═════════════════════════ -->
+  <section class="section" id="sec-1">
+    <div class="chapter-opener">
+      <div class="chapter-num" style="color:var(--red);">02</div>
+      <div class="chapter-text">
+        <div class="chapter-tag">El mundo de antes</div>
+        <div class="chapter-title">Software local:<br>instalar, poseer, controlar</div>
+        <div class="chapter-sub">Gira cada tarjeta para descubrir cómo se usaba el software antes de la nube</div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="flip-progress" id="progress-before">0 de 4 tarjetas descubiertas</div>
+      <div class="flip-grid" id="grid-before"></div>
+
+      <div class="nav-row">
+        <button class="btn btn-prev" onclick="goTo(0)">← Anterior</button>
+        <button class="btn btn-next" onclick="goTo(2)">Siguiente →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SECCIÓN 3: EL MUNDO DE AHORA ═════════════════════════ -->
+  <section class="section" id="sec-2">
+    <div class="chapter-opener">
+      <div class="chapter-num" style="color:var(--green);">03</div>
+      <div class="chapter-text">
+        <div class="chapter-tag">El mundo de ahora</div>
+        <div class="chapter-title">Computación en la nube:<br>acceder, suscribir, depender</div>
+        <div class="chapter-sub">Descubre cómo el software fue remediado por la computación remota</div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="flip-progress" id="progress-after">0 de 4 tarjetas descubiertas</div>
+      <div class="flip-grid" id="grid-after"></div>
+
+      <div class="nav-row">
+        <button class="btn btn-prev" onclick="goTo(1)">← Anterior</button>
+        <button class="btn btn-next" onclick="goTo(3)">Siguiente →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SECCIÓN 4: COMPARATIVA GENERACIONAL ══════════════════ -->
+  <section class="section" id="sec-3">
+    <div class="chapter-opener">
+      <div class="chapter-num" style="color:var(--green);">04</div>
+      <div class="chapter-text">
+        <div class="chapter-tag">Transcodificación cultural</div>
+        <div class="chapter-title">Antes y ahora:<br>comparativa generacional</div>
+        <div class="chapter-sub">El mismo acto de usar software, recodificado por la lógica del servidor remoto</div>
+      </div>
+    </div>
+
+    <div class="content">
+      <p>Para Manovich, la <strong>transcodificación cultural</strong> no es una traducción neutral: implica una transformación estructural que afecta tanto al contenido como al significado de las prácticas mediadas. Observa cómo cambia cada dimensión del uso del software.</p>
+
+      <table class="comp-table">
+        <thead>
+          <tr>
+            <th>Software local · Generación anterior</th>
+            <th class="arrow-col"></th>
+            <th>Computación en la nube · Generación actual</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Instalación desde CD-ROM o ejecutable descargado</td>
+            <td class="arrow-cell">→</td>
+            <td>Acceso desde el navegador o app con licencia validada online</td>
+          </tr>
+          <tr>
+            <td>Propiedad permanente con compra única</td>
+            <td class="arrow-cell">→</td>
+            <td>Suscripción mensual revocable en cualquier momento</td>
+          </tr>
+          <tr>
+            <td>Archivos guardados en el disco duro local</td>
+            <td class="arrow-cell">→</td>
+            <td>Archivos en Drive, OneDrive, iCloud: almacenamiento de terceros</td>
+          </tr>
+          <tr>
+            <td>Rendimiento = hardware propio del usuario</td>
+            <td class="arrow-cell">→</td>
+            <td>Rendimiento = conexión a internet + servidores del proveedor</td>
+          </tr>
+          <tr>
+            <td>Datos permanecen en el dispositivo local</td>
+            <td class="arrow-cell">→</td>
+            <td>Datos procesados y almacenados por corporaciones externas</td>
+          </tr>
+          <tr>
+            <td>Funciona completamente sin internet</td>
+            <td class="arrow-cell">→</td>
+            <td>Requiere conexión para funcionar o validar la licencia</td>
+          </tr>
+          <tr>
+            <td>Actualización manual, discrecional, gratuita</td>
+            <td class="arrow-cell">→</td>
+            <td>Actualización automática continua como parte del servicio</td>
+          </tr>
+          <tr>
+            <td>El usuario controla el entorno de ejecución</td>
+            <td class="arrow-cell">→</td>
+            <td>El proveedor controla el entorno; el usuario solo la interfaz</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p style="font-size:14px;color:var(--smoke);font-style:italic;border-left:3px solid var(--red);padding-left:1rem;">
+        "La transcodificación cultural describe el proceso por el cual una forma cultural preexistente se recodifica según la lógica del software." — Lev Manovich, <em>El lenguaje de los nuevos medios</em> (2001)
+      </p>
+
+      <div class="nav-row">
+        <button class="btn btn-prev" onclick="goTo(2)">← Anterior</button>
+        <button class="btn btn-next" onclick="goTo(4)">Siguiente →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SECCIÓN 5: LAS GAFAS DE MANOVICH ═════════════════════ -->
+  <section class="section" id="sec-4">
+    <div class="chapter-opener">
+      <div class="chapter-num" style="color:var(--blue);">05</div>
+      <div class="chapter-text">
+        <div class="chapter-tag">Marco conceptual</div>
+        <div class="chapter-title">Las gafas<br>de Manovich</div>
+        <div class="chapter-sub">Cuatro conceptos para leer el paso del software local a la nube</div>
+      </div>
+    </div>
+
+    <div class="content">
+      <p>Aplicar las <strong>"gafas de Manovich"</strong> significa leer el fenómeno a través de sus categorías analíticas: los principios de los nuevos medios, la lógica del software y el concepto de culturización. Cada tarjeta presenta un concepto clave.</p>
+
+      <div class="manovich-grid">
+        <div class="man-card" style="border-top-color:var(--red);" data-num="①">
+          <div class="man-card-num" style="color:var(--red);">① Concepto</div>
+          <div class="man-card-title">Remediación</div>
+          <div class="man-card-body">La computación en la nube remedía el software local conservando sus metáforas —carpetas, archivos, aplicaciones que "se abren"— para suavizar la discontinuidad cultural. Bajo esa continuidad superficial, la arquitectura es radicalmente diferente. El nuevo medio <em>simula</em> ser el anterior para facilitar su adopción.</div>
+        </div>
+        <div class="man-card" style="border-top-color:var(--green);" data-num="②">
+          <div class="man-card-num" style="color:var(--green);">② Concepto</div>
+          <div class="man-card-title">Transcodificación</div>
+          <div class="man-card-body">El "programa instalado" se transcodifica en "servicio al que accedo". Esta transcodificación es <em>ontológica</em>: el software local era un objeto con propiedades físicas (ocupaba disco, podía poseerse). El software en la nube es un servicio que existe solo mientras se paga y mientras el proveedor lo mantiene activo.</div>
+        </div>
+        <div class="man-card" style="border-top-color:var(--blue);" data-num="③">
+          <div class="man-card-num" style="color:var(--blue);">③ Principio</div>
+          <div class="man-card-title">Variabilidad y modularidad</div>
+          <div class="man-card-body">Dos de los cinco principios de Manovich en estado puro. El software en la nube se actualiza sin versiones fijas —cada usuario puede usar una versión diferente. Las aplicaciones se construyen con módulos y APIs intercambiables que cambian sin que el usuario lo perciba o lo decida.</div>
+        </div>
+        <div class="man-card" style="border-top-color:var(--yellow);" data-num="④">
+          <div class="man-card-num" style="color:var(--yellow);">④ Efecto cultural</div>
+          <div class="man-card-title">Culturización del software</div>
+          <div class="man-card-body">Manovich advierte que cuando el software toma el mando, sus valores se convierten en valores culturales. La dependencia, la conectividad continua y la renuncia al control local son los valores que la computación en la nube está normalizando como condición de uso del software moderno.</div>
+        </div>
+      </div>
+
+      <div style="background:var(--ink);color:var(--paper);padding:2rem;border-left:6px solid var(--red);margin-top:2rem;">
+        <div style="font-family:var(--font-display);font-size:48px;font-weight:900;color:var(--red);line-height:1;">"</div>
+        <p style="font-family:var(--font-display);font-size:20px;font-style:italic;color:var(--paper);margin-bottom:0.5rem;max-width:600px;line-height:1.5;">La computación en la nube no es solo un cambio técnico: es la expresión más completa de la tesis de Manovich.</p>
+        <p style="font-size:13px;color:var(--stone);font-family:var(--font-mono);">El software ha tomado literalmente el mando del hardware, del almacenamiento y del entorno de ejecución.</p>
+      </div>
+
+      <div class="nav-row">
+        <button class="btn btn-prev" onclick="goTo(3)">← Anterior</button>
+        <button class="btn btn-next" onclick="goTo(5)">Siguiente →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SECCIÓN 6: QUIZ ═══════════════════════════════════════ -->
+  <section class="section" id="sec-5">
+    <div class="chapter-opener">
+      <div class="chapter-num" style="color:var(--yellow);">06</div>
+      <div class="chapter-text">
+        <div class="chapter-tag">Reflexión final</div>
+        <div class="chapter-title">Comprueba lo<br>que has aprendido</div>
+        <div class="chapter-sub">Tres preguntas sobre remediación, transcodificación y la lógica del software</div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="quiz-wrap" id="quiz-container"></div>
+
+      <div class="result-panel" id="result-panel">
+        <div class="result-num" id="result-num"></div>
+        <div class="result-label">preguntas correctas de 3</div>
+        <div class="result-msg" id="result-msg"></div>
+        <button class="btn btn-next" onclick="resetQuiz()">Reintentar →</button>
+      </div>
+
+      <div class="nav-row" id="quiz-nav">
+        <button class="btn btn-prev" onclick="goTo(4)">← Anterior</button>
+        <button class="btn btn-next" onclick="goTo(0)">Volver al inicio →</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────
+const cardsBefore = [
+  { icon: '💾', title: 'Instalación local', sub: '¿Cómo se instalaba el software?',
+    back: 'Se instalaba desde un CD-ROM o ejecutable descargado. El programa quedaba grabado en tu disco duro y podías ejecutarlo sin internet, para siempre, sin pagar más.' },
+  { icon: '🖥️', title: 'Procesamiento propio', sub: '¿Quién ejecutaba el software?',
+    back: 'Tu CPU y GPU eran los responsables de todo el procesamiento. El rendimiento dependía 100% de tu hardware: mejor máquina, mejor experiencia.' },
+  { icon: '📁', title: 'Almacenamiento local', sub: '¿Dónde estaban tus archivos?',
+    back: 'Tus archivos vivían en tu disco duro. Eran completamente tuyos: podías copiarlos, moverlos, borrarlos, hacer copias de seguridad sin depender de ningún servicio externo.' },
+  { icon: '🎮', title: 'PC gaming de alta gama', sub: '¿Cómo se jugaba a videojuegos?',
+    back: 'Para jugar a los últimos títulos necesitabas un PC con GPU de última generación (800€–2.000€). El juego se instalaba localmente y era tuyo de forma permanente.' },
+];
+
+const cardsAfter = [
+  { icon: '☁️', title: 'Software como servicio', sub: '¿Cómo funciona ahora?',
+    back: 'Abres el navegador o una app, inicias sesión y el software corre en servidores remotos. No hay instalación: pagas una cuota mensual y accedes mientras el servicio exista.' },
+  { icon: '🏭', title: 'Procesamiento remoto', sub: '¿Quién ejecuta el software hoy?',
+    back: 'GeForce Now, AWS, Azure: el procesamiento ocurre en centros de datos de Amazon, Microsoft, NVIDIA. Tu dispositivo solo muestra los resultados. El hardware físico ya no importa.' },
+  { icon: '🔗', title: 'Almacenamiento en la nube', sub: '¿Dónde están tus archivos hoy?',
+    back: 'Drive, OneDrive, iCloud: tus archivos viven en servidores de Google, Microsoft o Apple. Accedes desde cualquier dispositivo, pero pierdes el acceso si cancelas o el servicio cierra.' },
+  { icon: '📡', title: 'Cloud gaming', sub: '¿Cómo se juega hoy?',
+    back: 'GeForce Now renderiza los juegos en servidores de NVIDIA y te envía el vídeo por internet. Puedes jugar títulos de última generación desde un portátil modesto por 10€/mes. No posees nada.' },
+];
+
+const quiz = [
+  {
+    q: '¿Qué concepto de Manovich describe cómo el software en la nube conserva las metáforas del software local (carpetas, archivos, aplicaciones) mientras transforma radicalmente su arquitectura?',
+    opts: ['Variabilidad', 'Remediación', 'Automatización', 'Modularidad'],
+    correct: 1,
+    fb: 'Correcto. La remediación describe cómo un nuevo medio absorbe y transforma las lógicas del anterior, manteniendo una continuidad superficial que facilita la adopción cultural.'
+  },
+  {
+    q: 'Cuando el "programa instalado en mi disco duro" se convierte en "servicio al que accedo pagando mensualmente", Manovich lo llamaría…',
+    opts: ['Remediación', 'Automatización', 'Transcodificación cultural', 'Interfaz'],
+    correct: 2,
+    fb: 'Exacto. La transcodificación cultural describe cómo las formas culturales preexistentes se recodifican según la lógica del software, adquiriendo nuevas propiedades y perdiendo otras.'
+  },
+  {
+    q: 'Según Manovich, ¿cuál es la consecuencia cultural más profunda de la computación en la nube?',
+    opts: [
+      'Que el software es ahora más barato',
+      'Que los valores del software (dependencia, conectividad continua, renuncia al control) se convierten en valores culturales normalizados',
+      'Que los ordenadores personales dejarán de existir pronto',
+      'Que la privacidad de los datos mejora al estar centralizados'
+    ],
+    correct: 1,
+    fb: 'Bien razonado. Para Manovich, cuando el software toma el mando, sus propias lógicas y valores se convierten en los valores de la cultura que lo adopta.'
+  },
+];
+
+// ── NAVIGATION ────────────────────────────────────────────────
+let current = 0;
+const sections = document.querySelectorAll('.section');
+const dots = document.querySelectorAll('.nav-dot');
+
+function goTo(n) {
+  sections[current].classList.remove('active');
+  dots[current].classList.remove('active');
+  current = n;
+  sections[current].classList.add('active');
+  dots[current].classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// ── BUILD FLIP CARDS ──────────────────────────────────────────
+function buildFlipCards(data, containerId, progressId, isAfter = false) {
+  const container = document.getElementById(containerId);
+  const progressEl = document.getElementById(progressId);
+  let flipped = 0;
+
+  data.forEach((card) => {
+    const el = document.createElement('div');
+    el.className = 'flip-card';
+    el.innerHTML = `
+      <div class="flip-inner">
+        <div class="flip-front${isAfter ? ' flip-front-now' : ''}">
+          <div>
+            <div class="flip-icon">${card.icon}</div>
+            <div class="flip-title">${card.title}</div>
+          </div>
+          <div class="flip-hint">Haz clic para descubrir →</div>
+        </div>
+        <div class="flip-back${isAfter ? ' flip-back-now' : ''}">
+          <div class="flip-back-label${isAfter ? ' flip-back-label-now' : ''}">${isAfter ? 'Versión remediada' : 'Práctica original'}</div>
+          <div class="flip-back-text">${card.back}</div>
+        </div>
+      </div>`;
+    el.addEventListener('click', () => {
+      if (!el.classList.contains('flipped')) {
+        flipped++;
+        progressEl.textContent = `${flipped} de ${data.length} tarjetas descubiertas`;
+      }
+      el.classList.toggle('flipped');
+    });
+    container.appendChild(el);
+  });
+}
+
+buildFlipCards(cardsBefore, 'grid-before', 'progress-before', false);
+buildFlipCards(cardsAfter,  'grid-after',  'progress-after',  true);
+
+// ── BUILD QUIZ ────────────────────────────────────────────────
+let score = 0;
+let answered = Array(quiz.length).fill(false);
+
+function buildQuiz() {
+  const container = document.getElementById('quiz-container');
+  container.innerHTML = '';
+  score = 0;
+  answered = Array(quiz.length).fill(false);
+
+  quiz.forEach((q, qi) => {
+    const block = document.createElement('div');
+    block.className = 'quiz-question';
+    block.innerHTML = `
+      <div class="quiz-q-num">Pregunta ${qi + 1} de ${quiz.length}</div>
+      <div class="quiz-q-text">${q.q}</div>
+      <div class="quiz-options" id="opts-${qi}">
+        ${q.opts.map((o, oi) => `
+          <button class="quiz-opt" onclick="answer(${qi},${oi})" id="opt-${qi}-${oi}">
+            <span class="quiz-opt-letter">${String.fromCharCode(65+oi)}</span>
+            ${o}
+          </button>`).join('')}
+      </div>
+      <div class="quiz-feedback" id="fb-${qi}"></div>`;
+    container.appendChild(block);
+  });
+
+  const scoreEl = document.createElement('div');
+  scoreEl.className = 'quiz-score';
+  scoreEl.id = 'quiz-score-label';
+  scoreEl.textContent = '';
+  container.appendChild(scoreEl);
+}
+
+function answer(qi, oi) {
+  if (answered[qi]) return;
+  answered[qi] = true;
+
+  const q = quiz[qi];
+  const opts = document.querySelectorAll(`#opts-${qi} .quiz-opt`);
+  opts.forEach(b => b.disabled = true);
+
+  if (oi === q.correct) {
+    opts[oi].classList.add('correct');
+    score++;
+  } else {
+    opts[oi].classList.add('wrong');
+    opts[q.correct].classList.add('reveal');
+  }
+
+  const fb = document.getElementById(`fb-${qi}`);
+  fb.textContent = (oi === q.correct ? '✓ ' : '✗ ') + q.fb;
+  fb.style.display = 'block';
+  fb.style.color = oi === q.correct ? 'var(--green)' : 'var(--stone)';
+
+  const label = document.getElementById('quiz-score-label');
+  const done = answered.filter(Boolean).length;
+  label.textContent = `Respondidas: ${done} / ${quiz.length}  ·  Correctas: ${score}`;
+
+  if (done === quiz.length) {
+    setTimeout(() => {
+      document.getElementById('quiz-container').style.display = 'none';
+      document.getElementById('quiz-nav').style.display = 'none';
+      const panel = document.getElementById('result-panel');
+      const msgs = [
+        'Sigue explorando los conceptos de Manovich: la remediación y la transcodificación tienen muchos más matices por descubrir.',
+        'Buen trabajo. Estás comprendiendo la diferencia entre un cambio técnico y una transformación cultural profunda.',
+        '¡Excelente! Dominas los conceptos de Manovich aplicados al caso del software en la nube. La transcodificación cultural está clara para ti.',
+      ];
+      document.getElementById('result-num').textContent = score;
+      document.getElementById('result-num').style.color = [
+        'var(--red)', 'var(--yellow)', 'var(--green)'
+      ][score];
+      document.getElementById('result-msg').textContent = msgs[score];
+      panel.style.display = 'block';
+    }, 600);
+  }
+}
+
+function resetQuiz() {
+  document.getElementById('quiz-container').style.display = 'block';
+  document.getElementById('quiz-nav').style.display = 'flex';
+  document.getElementById('result-panel').style.display = 'none';
+  buildQuiz();
+}
+
+buildQuiz();
+
+// ── KEYBOARD NAV ──────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' && current < 5) goTo(current + 1);
+  if (e.key === 'ArrowLeft'  && current > 0) goTo(current - 1);
+});
+</script>
+</body>
+</html>
